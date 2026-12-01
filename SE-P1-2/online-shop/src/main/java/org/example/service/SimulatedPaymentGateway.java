@@ -4,10 +4,11 @@ import java.util.UUID;
 import org.example.model.Payment;
 import org.example.model.PaymentResult;
 
-public class SimulatedPaymentGateway implements PaymentGateway {
+public class SimulatedPaymentGateway implements PaymentGateway, PaymentSimulatorControl {
 
     private boolean declineNext;
 
+    @Override
     public void declineNextPayment() {
         declineNext = true;
     }
