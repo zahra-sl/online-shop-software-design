@@ -1,0 +1,183 @@
+@startuml class-diagram-4-cli
+!pragma layout smetana
+skinparam shadowing false
+skinparam dpi 150
+skinparam defaultFontName Arial
+skinparam classAttributeIconSize 0
+skinparam classFontStyle bold
+hide circle
+hide empty members
+title Class Diagram 4/4 - Presentation and Main (org.example.cli, org.example)
+
+
+class Main  {
+  __
+  {static} + main(args : String[])
+}
+
+class MainMenuCli  {
+  - io : ConsoleIO
+  - authCli : AuthCli
+  - productCli : ProductCli
+  - cartCli : CartCli
+  - orderCli : OrderCli
+  - profileCli : ProfileCli
+  - managerCli : ManagerCli
+  __
+  + start()
+}
+
+class AuthCli  {
+  - io : ConsoleIO
+  - userService : UserService
+  __
+  + register()
+  + login() : Optional<Session>
+  + logout(session : Session)
+  + recoverPassword()
+}
+
+class ProductCli  {
+  - io : ConsoleIO
+  - productService : ProductService
+  - reviewService : ReviewService
+  - cartService : CartService
+  __
+  + runForGuest()
+  + runForCustomer(session : Session)
+}
+
+class CartCli  {
+  - io : ConsoleIO
+  - cartService : CartService
+  __
+  + run(session : Session)
+}
+
+class OrderCli  {
+  - io : ConsoleIO
+  - orderService : OrderService
+  - paymentService : PaymentService
+  - paymentSimulator : PaymentSimulatorControl
+  - userService : UserService
+  __
+  + checkout(session : Session)
+  + runOrders(session : Session)
+}
+
+class ProfileCli  {
+  - io : ConsoleIO
+  - userService : UserService
+  __
+  + run(session : Session)
+}
+
+class ManagerCli  {
+  - io : ConsoleIO
+  - productService : ProductService
+  - inventoryService : InventoryService
+  - orderService : OrderService
+  __
+  + run(session : Session)
+}
+
+class ConsoleIO  {
+  {static} - EXIT_CHOICE : int
+  - scanner : Scanner
+  __
+  + readLine(prompt : String) : String
+  + readInt(prompt : String) : int
+  + readLong(prompt : String) : long
+  + readOptionalInt(prompt : String) : OptionalInt
+  + confirm(prompt : String) : boolean
+  + chooseOption(prompt : String, options : T[], labelOf : Function<T, String>) : T
+  + printLine(message : String)
+  + printHeader(title : String)
+  + printList(items : List<String>, emptyMessage : String)
+  + printUnknownOption()
+  + runAction(action : Runnable)
+  + runMenu(printMenu : Runnable, handleChoice : IntConsumer)
+}
+
+class ViewFormatter <<utility>> {
+  __
+  {static} + productSummary(product : Product) : String
+  {static} + productDetails(product : Product) : String
+  {static} + orderSummary(order : Order) : String
+  {static} + orderDetails(order : Order) : String
+  {static} + orderLine(line : OrderLine) : String
+  {static} + productSummaries(products : List<Product>) : List<String>
+  {static} + orderSummaries(orders : List<Order>) : List<String>
+}
+
+class CartService 
+hide CartService members
+
+class ReviewService 
+hide ReviewService members
+
+class ProductService 
+hide ProductService members
+
+class UserService 
+hide UserService members
+
+class OrderService 
+hide OrderService members
+
+class PaymentService 
+hide PaymentService members
+
+interface PaymentSimulatorControl <<interface>>
+hide PaymentSimulatorControl members
+
+class InventoryService 
+hide InventoryService members
+
+Main ..> MainMenuCli : <<create>>
+MainMenuCli --> "1" AuthCli : authCli
+MainMenuCli --> "1" ProductCli : productCli
+MainMenuCli --> "1" CartCli : cartCli
+MainMenuCli --> "1" OrderCli : orderCli
+MainMenuCli --> "1" ProfileCli : profileCli
+MainMenuCli --> "1" ManagerCli : managerCli
+
+MainMenuCli -right-> "1" ConsoleIO : io
+AuthCli -up-> "1" ConsoleIO : io
+ProductCli -up-> "1" ConsoleIO : io
+CartCli -up-> "1" ConsoleIO : io
+OrderCli -up-> "1" ConsoleIO : io
+ProfileCli -up-> "1" ConsoleIO : io
+ManagerCli -up-> "1" ConsoleIO : io
+
+AuthCli --> "1" UserService : userService
+ProfileCli --> "1" UserService : userService
+ProductCli --> "1" ProductService : productService
+ProductCli --> "1" ReviewService : reviewService
+ProductCli --> "1" CartService : cartService
+CartCli --> "1" CartService : cartService
+OrderCli --> "1" OrderService : orderService
+OrderCli --> "1" PaymentService : paymentService
+OrderCli --> "1" PaymentSimulatorControl : paymentSimulator
+OrderCli --> "1" UserService : userService
+ManagerCli --> "1" ProductService : productService
+ManagerCli --> "1" InventoryService : inventoryService
+ManagerCli --> "1" OrderService : orderService
+
+ProductCli ..> ViewFormatter
+OrderCli ..> ViewFormatter
+ManagerCli ..> ViewFormatter
+
+note as legend
+  <b>Legend</b>
+  Main is the only place where objects are created and connected: it creates all
+  services, SimulatedPaymentGateway and SampleDataLoader (sheet 3) and every
+  CLI object below, then starts MainMenuCli.
+  The CLI classes only read input and print output; the services do the work.
+  OrderCli depends on the PaymentSimulatorControl interface, not on the concrete
+  SimulatedPaymentGateway (SOLID refactor, DIP).
+  Services are shown by name only (members on sheet 3).
+  Not shown: constructors and private methods.
+end note
+
+@enduml
