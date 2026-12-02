@@ -1,0 +1,116 @@
+@startuml sequence-diagram
+skinparam shadowing false
+skinparam dpi 150
+skinparam defaultFontName Arial
+skinparam sequenceMessageAlign center
+skinparam responseMessageBelowArrow true
+
+title Sequence Diagram - Pay an order (My Orders > 3. Pay an order)
+
+actor Customer
+participant ":OrderCli" as cli
+participant "io : ConsoleIO" as io
+participant ":OrderService" as orders
+participant "session : Session" as session
+participant "order : Order" as order
+participant "paymentSimulator :\nPaymentSimulatorControl" as sim
+participant ":PaymentService" as payments
+participant "gateway :\nPaymentGateway" as gateway
+participant "payment : Payment" as payment
+participant "result : PaymentResult" as result
+
+note over Customer, io
+  Precondition: the customer is logged in
+  and the order is not paid yet.
+  Errors (exceptions) are caught by
+  ConsoleIO.runAction and are not shown.
+end note
+
+Customer -> cli ++ : choose "3. Pay an order"
+cli -> io ++ : readLong("Order id")
+Customer -> io : types the order id
+io --> cli -- : orderId
+
+cli -> orders ++ : getMyOrder(session, orderId)
+orders -> session ++ : requireCustomer()
+session --> orders -- : customer
+orders -> order ++ : belongsTo(customerId)
+order --> orders -- : true
+orders --> cli -- : order
+cli -> order ++ : ensurePayable()
+order --> cli --
+
+cli -> io ++ : printLine("Amount to pay: ...")
+io --> cli --
+cli -> io ++ : confirm("[Payment simulator] Should\nthe gateway approve this payment?")
+Customer -> io : answers y or n
+io --> cli -- : approve
+
+opt approve == false
+  cli -> sim ++ : declineNextPayment()
+  sim --> cli --
+end
+
+note over sim, gateway
+  paymentSimulator and gateway are the same
+  SimulatedPaymentGateway object, seen through
+  its two interfaces (SOLID refactor, DIP).
+end note
+
+cli -> payments ++ : payOrder(session, orderId)
+payments -> orders ++ : getMyOrder(session, orderId)
+orders -> session ++ : requireCustomer()
+session --> orders -- : customer
+orders -> order ++ : belongsTo(customerId)
+order --> orders -- : true
+orders --> payments -- : order
+payments -> order ++ : ensurePayable()
+order --> payments --
+
+create payment
+payments -> payment ++ : <<create>>\nPayment(nextPaymentId, order)
+payment -> order ++ : getId()
+order --> payment --
+payment -> order ++ : getTotalAmount()
+order --> payment --
+payment --> payments --
+
+payments -> gateway ++ : charge(payment)
+alt the next payment was declined
+  create result
+  gateway -> result : <<create>> declined()
+else otherwise
+  gateway -> payment ++ : getAmount()
+  payment --> gateway -- : amount
+  gateway -> result : <<create>> approved(amount, reference)
+end
+gateway --> payments -- : result
+
+payments -> payment ++ : applyResult(result)
+payment -> result ++ : confirms(amount)
+result --> payment -- : confirmed
+payment --> payments -- : status = SUCCESSFUL or FAILED
+payments -> payment ++ : isSuccessful()
+payment --> payments -- : successful
+
+alt successful
+  payments -> order ++ : markPaid()
+  order --> payments -- : status = PAID
+else not successful
+  payments -> order ++ : markPaymentFailed()
+  order --> payments -- : status = PAYMENT_FAILED
+end
+payments --> cli -- : payment
+
+cli -> io ++ : printLine("Payment status: ...")
+io --> cli --
+cli -> io ++ : printLine("Order status: ...")
+io --> cli --
+cli -> payment ++ : isSuccessful()
+payment --> cli -- : successful
+opt not successful
+  cli -> io ++ : printLine("Your order was not paid.\nYou can try again from My Orders.")
+  io --> cli --
+end
+deactivate cli
+@enduml

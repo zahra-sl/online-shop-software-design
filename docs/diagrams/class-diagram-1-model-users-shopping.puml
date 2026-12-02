@@ -1,0 +1,261 @@
+@startuml class-diagram-1-model-users-shopping
+!pragma layout smetana
+skinparam shadowing false
+skinparam dpi 150
+skinparam defaultFontName Arial
+skinparam classAttributeIconSize 0
+skinparam classFontStyle bold
+hide circle
+hide empty members
+title Class Diagram 1/4 - Model: users, cart, orders and payments (org.example.model)
+
+
+class User <<entity>> {
+  - id : long
+  - fullName : String
+  - contactInfo : ContactInfo
+  - passwordHash : PasswordHash
+  - role : UserRole
+  - createdAt : LocalDateTime
+  - addresses : Map<Long, Address>
+  - defaultAddressId : Long
+  - nextAddressId : long
+  __
+  + getPublicName() : String
+  + hasRole(expectedRole : UserRole) : boolean
+  + passwordMatches(plainText : String) : boolean
+  + changePassword(newPasswordHash : PasswordHash)
+  + updateProfile(newFullName : String, newContactInfo : ContactInfo)
+  + addAddress(address : Address) : long
+  + replaceAddress(addressId : long, address : Address)
+  + removeAddress(addressId : long)
+  + setDefaultAddress(addressId : long)
+  + getAddress(addressId : long) : Address
+  + isDefaultAddress(addressId : long) : boolean
+}
+
+class Session <<entity>> {
+  - user : User
+  - active : boolean
+  __
+  + end()
+  + requireUser() : User
+  + requireCustomer() : User
+  + requireManager() : User
+}
+
+class ContactInfo <<value object>> {
+  - email : Email
+  - phoneNumber : PhoneNumber
+  __
+  {static} + of(emailText : String, phoneText : String) : ContactInfo
+  + matches(identifier : String) : boolean
+  + overlapsWith(other : ContactInfo) : boolean
+  + describe() : String
+}
+
+class Email <<value object>> {
+  - value : String
+  {static} - FORMAT : Pattern
+}
+
+class PhoneNumber <<value object>> {
+  - value : String
+  {static} - FORMAT : Pattern
+}
+
+class PasswordHash <<value object>> {
+  {static} - ALGORITHM : String
+  {static} - SALT_BYTES : int
+  {static} - RANDOM : SecureRandom
+  - salt : String
+  - hash : String
+  __
+  {static} + fromPlainText(plainText : String) : PasswordHash
+  + matches(plainText : String) : boolean
+}
+
+class Address <<value object>> {
+  - title : String
+  - recipientName : String
+  - phoneNumber : PhoneNumber
+  - country : String
+  - city : String
+  - street : String
+  - postalCode : String
+  {static} - POSTAL_CODE_FORMAT : Pattern
+  __
+  + describe() : String
+}
+
+class RecoveryLink <<value object>> {
+  - token : String
+  - userId : long
+  __
+  {static} + issueFor(userId : long) : RecoveryLink
+}
+
+enum UserRole <<enumeration>> {
+  CUSTOMER
+  MANAGER
+}
+
+class Cart <<entity>> {
+  - customerId : long
+  - items : Map<Long, CartItem>
+  __
+  + getTotal() : Money
+  + isEmpty() : boolean
+  + addItem(product : Product, quantity : Quantity)
+  + changeQuantity(productId : long, quantity : Quantity)
+  + removeItem(productId : long)
+  + clear()
+  + ensureReadyForCheckout()
+}
+
+class CartItem <<value object>> {
+  - product : Product
+  - quantity : Quantity
+  __
+  + getLineTotal() : Money
+  ~ withQuantity(newQuantity : Quantity) : CartItem
+  ~ ensureAvailable()
+}
+
+class Checkout <<value object>> {
+  - customerId : long
+  - lines : List<OrderLine>
+  - finalAmount : Money
+  - shippingAddress : Address
+  __
+  {static} + start(cart : Cart) : Checkout
+  + withShippingAddress(address : Address) : Checkout
+  + matches(cart : Cart) : boolean
+  + getShippingAddress() : Address
+}
+
+class Order <<entity>> {
+  - id : long
+  - customerId : long
+  - lines : List<OrderLine>
+  - shippingAddress : Address
+  - totalAmount : Money
+  - status : OrderStatus
+  - createdAt : LocalDateTime
+  __
+  + belongsTo(userId : long) : boolean
+  + containsProduct(productId : long) : boolean
+  + isPaid() : boolean
+  + ensurePayable()
+  + markPaid()
+  + markPaymentFailed()
+}
+
+class OrderLine <<value object>> {
+  - productId : long
+  - productName : String
+  - unitPrice : Money
+  - quantity : Quantity
+  __
+  {static} + from(item : CartItem) : OrderLine
+  + lineTotal() : Money
+}
+
+enum OrderStatus <<enumeration>> {
+  PENDING_PAYMENT
+  PAYMENT_FAILED
+  PAID
+  --
+  __
+  + isPayable() : boolean
+}
+
+class Payment <<entity>> {
+  - id : long
+  - orderId : long
+  - amount : Money
+  - status : PaymentStatus
+  - transactionReference : String
+  - createdAt : LocalDateTime
+  __
+  + isSuccessful() : boolean
+  + applyResult(result : PaymentResult)
+}
+
+class PaymentResult <<value object>> {
+  - approved : boolean
+  - paidAmount : Money
+  - transactionReference : String
+  __
+  {static} + approved(paidAmount : Money, transactionReference : String) : PaymentResult
+  {static} + declined() : PaymentResult
+  + confirms(expectedAmount : Money) : boolean
+}
+
+enum PaymentStatus <<enumeration>> {
+  PENDING
+  SUCCESSFUL
+  FAILED
+}
+
+class Money <<value object>> {
+  - amount : BigDecimal
+  {static} + ZERO : Money
+  {static} - SCALE : int
+  __
+  {static} + of(text : String) : Money
+  + add(other : Money) : Money
+  + multiply(factor : int) : Money
+  + isGreaterThan(other : Money) : boolean
+  + compareTo(other : Money) : int
+}
+
+class Quantity <<value object>> {
+  - value : int
+  {static} - MIN_VALUE : int
+  __
+  + add(other : Quantity) : Quantity
+}
+
+class Product <<entity>>
+hide Product members
+
+Session "*" --> "1" User : user
+User *-- "1" ContactInfo : contactInfo
+ContactInfo *-- "0..1" Email : email
+ContactInfo *-- "0..1" PhoneNumber : phoneNumber
+User *-- "1" PasswordHash : passwordHash
+User "0..1" --> "0..*" Address : addresses
+Address *-- "1" PhoneNumber : phoneNumber
+
+Cart "1" *-- "0..*" CartItem : items
+CartItem "*" --> "1" Product : product
+Checkout "*" --> "1..*" OrderLine : lines
+Checkout "*" --> "0..1" Address : shippingAddress
+Order "0..1" *-- "1..*" OrderLine : lines
+Order "*" --> "1" Address : shippingAddress
+
+User "1" -- "0..*" Order : via customerId
+User "1" -- "0..1" Cart : via customerId
+User "1" -- "0..*" Checkout : via customerId
+User "1" -- "0..*" RecoveryLink : via userId
+Order "1" -- "0..*" Payment : via orderId
+Product "1" -- "0..*" OrderLine : via productId
+
+interface "Comparable<Money>" as ComparableMoney <<interface>>
+hide ComparableMoney members
+ComparableMoney <|.. Money
+
+note as legend
+  <b>Legend</b>
+  Lines labelled "via ..." are id-based associations: the class keeps the id
+  of the related object (for example Order.customerId), not an object reference.
+  Money, Quantity, Rating, LocalDateTime and the enumerations are used as
+  attribute types and are not connected with lines.
+  Product is shown by name only (members on sheet 2).
+  Not shown: constructors, private methods, simple getters
+  (methods that only return a field) and equals/hashCode/toString.
+  Record components are shown as private final attributes.
+end note
+
+@enduml
