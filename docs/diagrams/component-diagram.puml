@@ -1,0 +1,66 @@
+@startuml component-diagram
+!pragma layout smetana
+skinparam shadowing false
+skinparam dpi 150
+skinparam defaultFontName Arial
+skinparam componentStyle uml2
+
+title Component Diagram - Online Shop
+
+component "Bootstrap\n(Main, SampleDataLoader)" as bootstrap
+
+component "Presentation\n(org.example.cli)" as presentation
+
+component "Domain Model\n(org.example.model)" as model
+
+component "Application Services\n(org.example.service)\n " as services {
+  portout " " as gatewayOut
+  component "Accounts\n(UserService)" as accounts
+  component "Catalog and Inventory\n(ProductService,\nInventoryService)" as catalog
+  component "Shopping\n(CartService,\nOrderService)" as shopping
+  component "Payment\n(PaymentService)" as payment
+  component "Reviews\n(ReviewService)" as reviews
+}
+
+interface "PaymentSimulatorControl" as controlInterface
+interface "PaymentGateway" as gatewayInterface
+
+component "Payment Gateway Simulator\n(SimulatedPaymentGateway)" as simulator
+
+bootstrap ..> presentation : <<create>>
+bootstrap ..> services : <<create>>
+bootstrap ..> simulator : <<create>>
+
+model -[hidden]right- presentation
+presentation ..> services : <<use>>
+presentation ..> model
+services ..> model
+
+payment ..> gatewayOut : <<delegate>>
+
+shopping ..> catalog
+reviews ..> catalog
+reviews ..> shopping
+payment ..> shopping
+
+presentation --( controlInterface
+gatewayOut --( gatewayInterface
+controlInterface -- simulator
+gatewayInterface -- simulator
+
+note as legend
+  <b>Legend</b>
+  Ball (lollipop) = provided interface, socket = required interface.
+  Only the two real Java interfaces are drawn this way. The services have no
+  Java interfaces, so the other connections are dependencies (dashed).
+  Presentation uses all five service groups inside Application Services.
+  The small square is the port through which Payment reaches the gateway.
+  SimulatedPaymentGateway provides both interfaces: Payment requires
+  PaymentGateway and Presentation requires PaymentSimulatorControl
+  (SOLID refactor, DIP).
+  The Domain Model depends on no other component.
+  SimulatedPaymentGateway and SampleDataLoader are in the service package,
+  but are shown as their own components because of their role.
+  At start-up SampleDataLoader also uses Accounts and Catalog to load demo data.
+end note
+@enduml
