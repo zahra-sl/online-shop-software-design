@@ -8,7 +8,7 @@ import org.example.model.Payment;
 import org.example.model.Session;
 import org.example.service.OrderService;
 import org.example.service.PaymentService;
-import org.example.service.SimulatedPaymentGateway;
+import org.example.service.PaymentSimulatorControl;
 import org.example.service.UserService;
 
 public class OrderCli {
@@ -16,19 +16,19 @@ public class OrderCli {
     private final ConsoleIO io;
     private final OrderService orderService;
     private final PaymentService paymentService;
-    private final SimulatedPaymentGateway gateway;
+    private final PaymentSimulatorControl paymentSimulator;
     private final UserService userService;
 
     public OrderCli(
             ConsoleIO io,
             OrderService orderService,
             PaymentService paymentService,
-            SimulatedPaymentGateway gateway,
+            PaymentSimulatorControl paymentSimulator,
             UserService userService) {
         this.io = io;
         this.orderService = orderService;
         this.paymentService = paymentService;
-        this.gateway = gateway;
+        this.paymentSimulator = paymentSimulator;
         this.userService = userService;
     }
 
@@ -108,7 +108,7 @@ public class OrderCli {
         order.ensurePayable();
         io.printLine("Amount to pay: " + order.getTotalAmount());
         if (!io.confirm("[Payment simulator] Should the gateway approve this payment?")) {
-            gateway.declineNextPayment();
+            paymentSimulator.declineNextPayment();
         }
         Payment payment = paymentService.payOrder(session, orderId);
         io.printLine("Payment status: " + payment.getStatus());
