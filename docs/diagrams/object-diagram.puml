@@ -1,0 +1,118 @@
+@startuml object-diagram
+!pragma layout smetana
+skinparam shadowing false
+skinparam dpi 150
+skinparam defaultFontName Arial
+skinparam objectAttributeFontSize 12
+
+title Object Diagram - Sara's order #1 after a declined payment and an approved retry
+
+object "<u>s : Session</u>" as s {
+  active = true
+}
+
+object "<u>sara : User</u>" as sara {
+  id = 2
+  fullName = "Sara Ahmadi"
+  role = CUSTOMER
+  defaultAddressId = 1
+}
+
+object "<u>: ContactInfo</u>" as contact
+object "<u>: Email</u>" as email {
+  value = "sara@shop.test"
+}
+object "<u>: PhoneNumber</u>" as phone {
+  value = "09120000000"
+}
+
+object "<u>home : Address</u>" as home {
+  title = "Home"
+  recipientName = "Sara Ahmadi"
+  phoneNumber = "09120000000"
+  country = "Iran"
+  city = "Tehran"
+  street = "Valiasr St, No. 20"
+  postalCode = "1234567890"
+}
+
+object "<u>cart : Cart</u>" as cart {
+  customerId = 2
+  items = (empty)
+}
+
+object "<u>order1 : Order</u>" as order1 {
+  id = 1
+  customerId = 2
+  totalAmount = 45000.00
+  status = PAID
+}
+
+object "<u>line1 : OrderLine</u>" as line1 {
+  productId = 1
+  productName = "ThinkPad E14"
+  unitPrice = 45000.00
+  quantity = 1
+}
+
+object "<u>p1 : Payment</u>" as p1 {
+  id = 1
+  orderId = 1
+  amount = 45000.00
+  status = FAILED
+  transactionReference = ""
+}
+
+object "<u>p2 : Payment</u>" as p2 {
+  id = 2
+  orderId = 1
+  amount = 45000.00
+  status = SUCCESSFUL
+  transactionReference = "<uuid>"
+}
+
+object "<u>thinkpad : Product</u>" as thinkpad {
+  id = 1
+  stock = 4
+  unitsSold = 1
+  active = true
+  stockHistory = (empty)
+}
+
+object "<u>: ProductDetails</u>" as details {
+  name = "ThinkPad E14"
+  brand = "Lenovo"
+  description = "Lenovo laptops"
+  price = 45000.00
+}
+
+object "<u>laptops : Category</u>" as laptops {
+  id = 1
+  name = "Laptops"
+  active = true
+}
+
+s -- sara : user
+sara -- contact
+contact -- email
+contact -- phone
+sara -- home : addressId = 1
+cart -- sara : via customerId
+order1 -- sara : via customerId
+order1 -- home : shippingAddress
+order1 -- line1
+line1 -- thinkpad : via productId
+p1 -- order1 : via orderId
+p2 -- order1 : via orderId
+thinkpad -- details
+details -- laptops : category
+
+note as legend
+  Links marked "via ..." are realised by a copied id
+  (for example Payment.orderId), not by an object reference.
+  home is the same Address object in Sara's address book
+  and in order1 (the order keeps a reference to it).
+  The cart is empty because placing the order cleared it.
+  Only the objects of this scenario are shown.
+end note
+@enduml
