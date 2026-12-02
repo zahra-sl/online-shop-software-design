@@ -1,5 +1,6 @@
 @startuml activity-diagram
 skinparam shadowing false
+skinparam dpi 150
 skinparam defaultFontName Arial
 skinparam ActivityFontSize 12
 skinparam swimlaneTitleFontStyle bold

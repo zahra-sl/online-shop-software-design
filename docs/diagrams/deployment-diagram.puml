@@ -2,21 +2,27 @@
 !pragma layout smetana
 skinparam shadowing false
 skinparam defaultFontName Arial
+skinparam dpi 150
+skinparam nodesep 40
+skinparam ranksep 40
 
 title Deployment Diagram - Online Shop
 
 node "User PC" <<device>> as pc {
   node "JVM (Java 17)" <<executionEnvironment>> as jvm {
     artifact "online-shop-1.0-SNAPSHOT.jar" <<artifact>> as jar
-  }
-}
-
-artifact manifest <<deployment spec>> [
+    artifact manifest <<deployment spec>> [
 <b>MANIFEST.MF</b>
 ----
 Main-Class: org.example.Main
 Build-Jdk-Spec: 17
 ]
+    label " " as jvmSpacer
+  }
+}
+
+manifest .left.> jar
+manifest -[hidden]right- jvmSpacer
 
 component "Presentation" as presentation
 component "Application Services" as services
@@ -24,14 +30,13 @@ component "Domain Model" as model
 component "Payment Gateway Simulator" as simulator
 component "Bootstrap" as bootstrap
 
-manifest ..> jar
 jar ..> presentation : <<manifest>>
 jar ..> services : <<manifest>>
 jar ..> model : <<manifest>>
 jar ..> simulator : <<manifest>>
 jar ..> bootstrap : <<manifest>>
 
-note right of pc
+note as usage
   The user runs the program with
   java -jar online-shop-1.0-SNAPSHOT.jar
   and works with it through the console
