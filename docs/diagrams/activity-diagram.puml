@@ -1,0 +1,96 @@
+@startuml activity-diagram
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam ActivityFontSize 12
+skinparam swimlaneTitleFontStyle bold
+
+title Activity Diagram - Checkout and payment
+
+|Customer|
+start
+:Choose "Checkout"
+in the Customer Menu;
+|Shop CLI|
+:Request checkout;
+|Application Services|
+:Build checkout from the cart
+(order lines, final amount);
+if (cart empty or a product\nnot available?) then ([yes])
+  |Shop CLI|
+  :Show error
+  ("Your cart is empty" or
+  "Not enough stock ...");
+  stop
+else ([no])
+endif
+|Shop CLI|
+if (customer has an address?) then ([no])
+  :Show error
+  ("Add an address in My Profile
+  before checkout");
+  stop
+else ([yes])
+endif
+:List the customer's addresses;
+|Customer|
+:Enter shipping address id;
+|Application Services|
+if (address id belongs\nto the customer?) then ([no])
+  |Shop CLI|
+  :Show error
+  ("You have no address with id ...");
+  stop
+else ([yes])
+endif
+|Application Services|
+:Add shipping address
+to the checkout;
+|Shop CLI|
+:Show order lines, shipping
+address and final amount;
+|Customer|
+if (place this order?) then ([no])
+  |Shop CLI|
+  :Show "The order was not placed.
+  Your cart is unchanged.";
+  stop
+else ([yes])
+endif
+|Application Services|
+:Place the order:
+decrease stock, save order
+as PENDING_PAYMENT, clear cart;
+|Shop CLI|
+:Show "Order #n has been placed";
+|Customer|
+if (pay now?) then ([no])
+  stop
+else ([yes])
+endif
+|Shop CLI|
+:Show amount to pay;
+|Customer|
+if (should the simulator\napprove?) then ([no])
+  |Payment Simulator|
+  :Decline the next payment;
+else ([yes])
+endif
+|Application Services|
+:Create payment and
+send it to the gateway;
+|Payment Simulator|
+:Return payment result;
+|Application Services|
+if (approved with the\ncorrect amount?) then ([yes])
+  :Payment SUCCESSFUL,
+  Order PAID;
+else ([no])
+  :Payment FAILED,
+  Order PAYMENT_FAILED;
+endif
+|Shop CLI|
+:Show payment status and order status
+(if failed: "You can try again
+from My Orders");
+stop
+@enduml
