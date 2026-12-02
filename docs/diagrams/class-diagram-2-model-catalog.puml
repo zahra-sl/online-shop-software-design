@@ -1,0 +1,146 @@
+@startuml class-diagram-2-model-catalog
+!pragma layout smetana
+skinparam shadowing false
+skinparam dpi 150
+skinparam defaultFontName Arial
+skinparam classAttributeIconSize 0
+skinparam classFontStyle bold
+hide circle
+hide empty members
+title Class Diagram 2/4 - Model: catalog (org.example.model)
+
+
+class Product <<entity>> {
+  - id : long
+  - details : ProductDetails
+  - stock : int
+  - unitsSold : int
+  - active : boolean
+  - createdAt : LocalDateTime
+  - reviews : List<Review>
+  - ratingsByCustomer : Map<Long, Rating>
+  - stockHistory : List<InventoryChange>
+  __
+  + isAvailable() : boolean
+  + getAverageRating() : double
+  + getRatingCount() : int
+  + ensurePurchasable(quantity : Quantity)
+  + updateDetails(newDetails : ProductDetails)
+  + adjustStock(delta : int, managerId : long)
+  + changeStockTo(newStock : int, managerId : long)
+  + sell(quantity : Quantity)
+  + deactivate()
+  + addReview(review : Review)
+  + rate(customerId : long, rating : Rating)
+}
+
+class ProductDetails <<value object>> {
+  - name : String
+  - description : String
+  - brand : String
+  - category : Category
+  - price : Money
+  - imageUrls : List<String>
+}
+
+class Category <<entity>> {
+  - id : long
+  - name : String
+  - active : boolean
+}
+
+class Review <<entity>> {
+  {static} - MAX_TEXT_LENGTH : int
+  - id : long
+  - authorId : long
+  - authorName : String
+  - text : String
+  - createdAt : LocalDateTime
+}
+
+class InventoryChange <<value object>> {
+  - managerId : long
+  - previousStock : int
+  - newStock : int
+  - changedAt : LocalDateTime
+}
+
+class ProductFilter <<value object>> {
+  - category : Category
+  - minPrice : Money
+  - maxPrice : Money
+  - brand : String
+  - minRating : Rating
+  - inStockOnly : boolean
+  __
+  {static} + none() : ProductFilter
+  + withCategory(newCategory : Category) : ProductFilter
+  + withPriceRange(newMinPrice : Money, newMaxPrice : Money) : ProductFilter
+  + withBrand(newBrand : String) : ProductFilter
+  + withMinRating(newMinRating : Rating) : ProductFilter
+  + onlyInStock() : ProductFilter
+  + matches(product : Product) : boolean
+}
+
+enum ProductSortOption <<enumeration>> {
+  CHEAPEST
+  MOST_EXPENSIVE
+  NEWEST
+  MOST_POPULAR
+  HIGHEST_RATED
+  --
+  - label : String
+  - order : Comparator<Product>
+  __
+  + sort(products : List<Product>) : List<Product>
+}
+
+class SearchTerm <<value object>> {
+  - value : String
+  {static} - MAX_LENGTH : int
+  __
+  + matches(product : Product) : boolean
+}
+
+class Rating <<value object>> {
+  - value : int
+  {static} - MIN_VALUE : int
+  {static} - MAX_VALUE : int
+}
+
+class Validation <<utility>> {
+  __
+  {static} + requireNonBlank(value : String, fieldName : String) : String
+  {static} + requireNonNull(value : T, fieldName : String) : T
+}
+
+class User <<entity>>
+hide User members
+
+Product *-- "1" ProductDetails : details
+Product "1" *-- "0..*" Review : reviews
+Product "1" *-- "0..*" InventoryChange : stockHistory
+ProductDetails "*" --> "1" Category : category
+ProductFilter "*" --> "0..1" Category : category
+
+User "1" -- "0..*" Review : author\nvia authorId
+User "1" -- "0..*" InventoryChange : changedBy\nvia managerId
+
+SearchTerm ..> Product
+ProductFilter ..> Product
+ProductSortOption ..> Product
+
+note as legend
+  <b>Legend</b>
+  Lines labelled "via ..." are id-based associations: the class keeps the id
+  of the related object, not an object reference.
+  Dashed arrows are dependencies: SearchTerm, ProductFilter and ProductSortOption
+  only receive products as parameters.
+  Validation is a static helper used by most model classes (lines not drawn).
+  Product.ratingsByCustomer maps a customer id to that customer's Rating.
+  User is shown by name only (members on sheet 1).
+  Not shown: constructors, private methods, simple getters
+  (methods that only return a field) and equals/hashCode/toString.
+end note
+
+@enduml

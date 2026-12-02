@@ -1,0 +1,194 @@
+@startuml class-diagram-3-services
+!pragma layout smetana
+skinparam shadowing false
+skinparam dpi 150
+skinparam defaultFontName Arial
+skinparam classAttributeIconSize 0
+skinparam classFontStyle bold
+hide circle
+hide empty members
+title Class Diagram 3/4 - Services (org.example.service)
+
+
+class UserService  {
+  {static} - NO_USER : long
+  - users : Map<Long, User>
+  - recoveryLinks : Map<String, RecoveryLink>
+  - nextUserId : long
+  __
+  + registerCustomer(fullName : String, contactInfo : ContactInfo, password : String) : User
+  + createManager(fullName : String, contactInfo : ContactInfo, password : String) : User
+  + login(identifier : String, password : String) : Session
+  + logout(session : Session)
+  + requestPasswordRecovery(identifier : String) : RecoveryLink
+  + resetPassword(token : String, newPassword : String)
+  + getProfile(session : Session) : User
+  + updateProfile(session : Session, fullName : String, contactInfo : ContactInfo)
+  + addAddress(session : Session, address : Address) : long
+  + updateAddress(session : Session, addressId : long, address : Address)
+  + removeAddress(session : Session, addressId : long)
+  + setDefaultAddress(session : Session, addressId : long)
+  + getAddresses(session : Session) : Map<Long, Address>
+}
+
+class ProductService  {
+  - products : Map<Long, Product>
+  - categories : Map<Long, Category>
+  - nextProductId : long
+  - nextCategoryId : long
+  __
+  + createCategory(name : String, active : boolean) : Category
+  + getActiveCategories() : List<Category>
+  + getCategory(categoryId : long) : Category
+  + getProduct(productId : long) : Product
+  + getActiveProducts() : List<Product>
+  + searchProducts(searchText : String) : List<Product>
+  + filterProducts(filter : ProductFilter) : List<Product>
+  + getActiveProductsSorted(sortOption : ProductSortOption) : List<Product>
+  + getActiveProductsInCategory(categoryId : long) : List<Product>
+  + getAllProducts(session : Session) : List<Product>
+  + createProduct(session : Session, details : ProductDetails, initialStock : int) : Product
+  + updateProduct(session : Session, productId : long, details : ProductDetails, newStock : int)
+  + deactivateProduct(session : Session, productId : long)
+}
+
+class InventoryService  {
+  - productService : ProductService
+  __
+  + getInventory(session : Session) : List<Product>
+  + adjustStock(session : Session, productId : long, delta : int)
+  + getStockHistory(session : Session, productId : long) : List<InventoryChange>
+}
+
+class CartService  {
+  - productService : ProductService
+  - carts : Map<Long, Cart>
+  __
+  + getCart(session : Session) : Cart
+  + addProduct(session : Session, productId : long, quantity : Quantity)
+  + changeQuantity(session : Session, productId : long, quantity : Quantity)
+  + removeProduct(session : Session, productId : long)
+  + emptyCart(session : Session)
+}
+
+class OrderService  {
+  - cartService : CartService
+  - productService : ProductService
+  - orders : Map<Long, Order>
+  - nextOrderId : long
+  __
+  + startCheckout(session : Session) : Checkout
+  + selectShippingAddress(session : Session, checkout : Checkout, addressId : long) : Checkout
+  + placeOrder(session : Session, checkout : Checkout) : Order
+  + getMyOrders(session : Session) : List<Order>
+  + getMyOrder(session : Session, orderId : long) : Order
+  + getAllOrders(session : Session) : List<Order>
+  + getOrdersByStatus(session : Session, status : OrderStatus) : List<Order>
+  + getOrderForManager(session : Session, orderId : long) : Order
+  + hasPurchased(customerId : long, productId : long) : boolean
+}
+
+class PaymentService  {
+  - orderService : OrderService
+  - gateway : PaymentGateway
+  - payments : Map<Long, Payment>
+  - nextPaymentId : long
+  __
+  + payOrder(session : Session, orderId : long) : Payment
+  + getPaymentsOfOrder(session : Session, orderId : long) : List<Payment>
+}
+
+class ReviewService  {
+  - productService : ProductService
+  - orderService : OrderService
+  - nextReviewId : long
+  __
+  + addReview(session : Session, productId : long, text : String) : Review
+  + rateProduct(session : Session, productId : long, rating : Rating)
+  + getReviews(productId : long) : List<Review>
+}
+
+interface PaymentGateway <<interface>> {
+  __
+  + charge(payment : Payment) : PaymentResult
+}
+
+interface PaymentSimulatorControl <<interface>> {
+  __
+  + declineNextPayment()
+}
+
+class SimulatedPaymentGateway  {
+  - declineNext : boolean
+  __
+  + declineNextPayment()
+  + charge(payment : Payment) : PaymentResult
+}
+
+class SampleDataLoader  {
+  {static} + MANAGER_EMAIL : String
+  {static} + MANAGER_PASSWORD : String
+  {static} + CUSTOMER_EMAIL : String
+  {static} + CUSTOMER_PASSWORD : String
+  - userService : UserService
+  - productService : ProductService
+  __
+  + load()
+}
+
+class User <<entity>>
+hide User members
+
+class RecoveryLink <<value object>>
+hide RecoveryLink members
+
+class Product <<entity>>
+hide Product members
+
+class Category <<entity>>
+hide Category members
+
+class Cart <<entity>>
+hide Cart members
+
+class Order <<entity>>
+hide Order members
+
+class Payment <<entity>>
+hide Payment members
+
+UserService "1" --> "0..*" User : users
+UserService "1" --> "0..*" RecoveryLink : recoveryLinks
+ProductService "1" --> "0..*" Product : products
+ProductService "1" --> "0..*" Category : categories
+CartService "1" --> "0..*" Cart : carts
+OrderService "1" --> "0..*" Order : orders
+PaymentService "1" --> "0..*" Payment : payments
+
+InventoryService --> "1" ProductService : productService
+CartService --> "1" ProductService : productService
+OrderService --> "1" CartService : cartService
+OrderService --> "1" ProductService : productService
+PaymentService --> "1" OrderService : orderService
+PaymentService --> "1" PaymentGateway : gateway
+ReviewService --> "1" ProductService : productService
+ReviewService --> "1" OrderService : orderService
+SampleDataLoader --> "1" UserService : userService
+SampleDataLoader --> "1" ProductService : productService
+
+PaymentGateway <|.. SimulatedPaymentGateway
+PaymentSimulatorControl <|.. SimulatedPaymentGateway
+
+note as legend
+  <b>Legend</b>
+  Each service keeps its data in private in-memory maps, shown as
+  associations to the stored model classes (model members on sheets 1-2).
+  InventoryService and ReviewService store no collections:
+  stock history and reviews are kept inside Product.
+  SimulatedPaymentGateway realises both interfaces: PaymentService uses it
+  as a PaymentGateway, OrderCli as a PaymentSimulatorControl (sheet 4).
+  All these objects are created and connected in Main (sheet 4).
+  Not shown: constructors and private methods.
+end note
+
+@enduml
