@@ -44,6 +44,7 @@ online-shop-software-design/
 │           │   └── model/                entities, value objects and business rules
 │           └── test/java/org/example/    JUnit tests (121 tests)
 └── docs/
+    ├── Phase2-Design-Document.pdf        the Phase 2 design document (in Persian)
     ├── SOLID-Review.md                   our SOLID review and the refactor
     └── diagrams/                         UML diagrams: PlantUML sources (.puml) and images (.png)
 ```
@@ -100,6 +101,12 @@ The program creates sample data when it starts:
 
 The payment gateway is simulated: before each payment the program asks whether the gateway should approve it,
 so both a successful and a failed payment can be tried.
+
+## Design document
+
+The Phase 2 design document is [docs/Phase2-Design-Document.pdf](docs/Phase2-Design-Document.pdf). It contains our
+details and the task division, a short introduction to the system, all UML diagrams with explanations, and the SOLID
+review with the refactor.
 
 ## UML diagrams
 
